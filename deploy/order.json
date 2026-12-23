@@ -1,0 +1,145 @@
+{
+  "number": "853933",
+  "brand": "Авер",
+  "paymentStatus": "unpaid",
+  "currency": "RUB",
+  "buyer": null,
+  "payer": {
+    "name": "ООО Учебный покупатель",
+    "inn": "0000000000",
+    "kpp": "000000000",
+    "address": "Учебный адрес, дом 0",
+    "email": "buyer@example.com",
+    "isFictional": true,
+    "note": "Вымышленные учебные реквизиты. Не для реальных платежей."
+  },
+  "supplier": {
+    "name": "ООО Учебный поставщик"
+  },
+  "invoice": {
+    "number": "DEMO-853933",
+    "note": "Учебный счёт. Не для реальных платежей."
+  },
+  "items": [
+    {
+      "id": 1,
+      "clientName": "Труба НПВХ для наружной канализации SN4 Ду110, 3 м",
+      "supplierName": "Труба ПВХ Sinikon DN110×3,2 SN4, 3000 мм",
+      "supplierSku": "DEMO-001",
+      "quantity": 8,
+      "unit": "шт.",
+      "unitPriceKopecks": 203800,
+      "shippingEta": "2-3 рабочих дня после оплаты",
+      "status": "matched",
+      "description": "Труба для наружной канализации. Диаметр 110 мм, длина 3 м, класс жёсткости SN4."
+    },
+    {
+      "id": 2,
+      "clientName": "Труба НПВХ SN4 Ду110, 2 м",
+      "supplierName": "Труба ПВХ для наружной канализации DN110 SN4, 2000 мм",
+      "supplierSku": "DEMO-002",
+      "quantity": 32,
+      "unit": "шт.",
+      "unitPriceKopecks": 90500,
+      "shippingEta": "2-3 рабочих дня после оплаты",
+      "status": "matched",
+      "description": "Труба для наружной канализации. Диаметр 110 мм, длина 2 м, класс жёсткости SN4."
+    },
+    {
+      "id": 3,
+      "clientName": "Отвод DN110 45°",
+      "supplierName": "Отвод ПВХ для наружной канализации DN110, 45°",
+      "supplierSku": "DEMO-003",
+      "quantity": 12,
+      "unit": "шт.",
+      "unitPriceKopecks": 41000,
+      "shippingEta": "2-3 рабочих дня после оплаты",
+      "status": "matched",
+      "description": "Поворот трубопровода диаметром 110 мм на 45°."
+    },
+    {
+      "id": 4,
+      "clientName": "Отвод DN110 87°",
+      "supplierName": "Отвод ПВХ для наружной канализации DN110, 87°",
+      "supplierSku": "DEMO-004",
+      "quantity": 10,
+      "unit": "шт.",
+      "unitPriceKopecks": 45500,
+      "shippingEta": "2-3 рабочих дня после оплаты",
+      "status": "matched",
+      "description": "Отвод для поворота линии диаметром 110 мм на 87°."
+    },
+    {
+      "id": 5,
+      "clientName": "Тройник DN110 45°",
+      "supplierName": "Тройник ПВХ для наружной канализации DN110, 45°",
+      "supplierSku": "DEMO-005",
+      "quantity": 6,
+      "unit": "шт.",
+      "unitPriceKopecks": 98000,
+      "shippingEta": "2-3 рабочих дня после оплаты",
+      "status": "matched",
+      "description": "Ответвление от основной линии диаметром 110 мм под углом 45°."
+    },
+    {
+      "id": 6,
+      "clientName": "Муфта DN110",
+      "supplierName": "Муфта ПВХ соединительная для наружной канализации DN110",
+      "supplierSku": "DEMO-006",
+      "quantity": 14,
+      "unit": "шт.",
+      "unitPriceKopecks": 26500,
+      "shippingEta": "2-3 рабочих дня после оплаты",
+      "status": "matched",
+      "description": "Соединяет два прямых участка трубы диаметром 110 мм."
+    },
+    {
+      "id": 7,
+      "clientName": "Заглушка DN110",
+      "supplierName": "Заглушка ПВХ для наружной канализации DN110",
+      "supplierSku": "DEMO-007",
+      "quantity": 8,
+      "unit": "шт.",
+      "unitPriceKopecks": 19000,
+      "shippingEta": "2-3 рабочих дня после оплаты",
+      "status": "matched",
+      "description": "Закрывает неиспользуемый выход трубы диаметром 110 мм."
+    },
+    {
+      "id": 8,
+      "clientName": "Труба DN160, 3 м",
+      "supplierName": "Труба ПВХ для наружной канализации DN160 SN4, 3000 мм",
+      "supplierSku": "DEMO-008",
+      "quantity": 10,
+      "unit": "шт.",
+      "unitPriceKopecks": 487000,
+      "shippingEta": "5-7 рабочих дней после оплаты",
+      "status": "matched",
+      "description": "Труба для магистрального участка. Диаметр 160 мм, длина 3 м."
+    },
+    {
+      "id": 9,
+      "clientName": "Клапан обратный DN110",
+      "supplierName": "Клапан обратный канализационный DN110",
+      "supplierSku": "DEMO-009",
+      "quantity": 2,
+      "unit": "шт.",
+      "unitPriceKopecks": 862100,
+      "shippingEta": "5-7 рабочих дней после оплаты",
+      "status": "matched",
+      "description": "Для защиты от обратного потока в трубопроводе диаметром 110 мм."
+    },
+    {
+      "id": 10,
+      "clientName": "Тройник DN160/110 45°",
+      "supplierName": null,
+      "supplierSku": null,
+      "quantity": 4,
+      "unit": "шт.",
+      "unitPriceKopecks": null,
+      "shippingEta": null,
+      "status": "pending",
+      "description": "Подключение ответвления диаметром 110 мм к линии 160 мм под углом 45°."
+    }
+  ]
+}

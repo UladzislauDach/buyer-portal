@@ -1,13 +1,15 @@
 import pdfMake from "pdfmake/build/pdfmake";
 import fonts from "pdfmake/build/vfs_fonts";
-import order from "./order.json";
+import type { Order } from "./order";
 import { money } from "./format";
 
 pdfMake.addVirtualFileSystem(fonts);
 export async function downloadInvoice(
-  items: typeof order.items,
+  order: Order,
+  items: Order["items"],
   stage: string,
   total: number,
+  confirmed: boolean,
 ) {
   const p = order.payer;
   const now = new Date();
@@ -16,15 +18,24 @@ export async function downloadInvoice(
   await pdfMake
     .createPdf({
       pageMargins: [34, 40, 34, 40],
+      footer: (page: number, pages: number) => ({
+        text: order.invoice.number + "   ·   " + page + " / " + pages,
+        alignment: "right",
+        fontSize: 9,
+        color: "#536663",
+        margin: [0, 8, 34, 0],
+      }),
       defaultStyle: { fontSize: 10, color: "#203932" },
       content: [
         {
-          text: "АВЕР    /    КАБИНЕТ ПОКУПАТЕЛЯ",
+          text: order.brand.toUpperCase() + "    /    КАБИНЕТ ПОКУПАТЕЛЯ",
           bold: true,
           color: "#087354",
         },
         {
-          text: "Учебный счёт № " + order.invoice.number,
+          text:
+            (confirmed ? "Итоговый счёт № " : "Предварительный счёт № ") +
+            order.invoice.number,
           fontSize: 23,
           bold: true,
           margin: [0, 14, 0, 6],
@@ -39,7 +50,8 @@ export async function downloadInvoice(
             now.toLocaleString("ru-RU"),
           margin: [0, 0, 0, 18],
         },
-        { text: "Поставщик: ООО Учебный поставщик" },
+        { text: "Поставщик: " + order.supplier.name },
+        ...(order.buyer ? ["Покупатель: " + order.buyer.name] : []),
         { text: "Плательщик: " + p.name, bold: true, margin: [0, 6, 0, 3] },
         "ИНН " + p.inn + "    КПП " + p.kpp,
         p.address + "    ·    " + p.email,
@@ -75,25 +87,32 @@ export async function downloadInvoice(
           },
         },
         {
-          text: "Итого: " + money(total),
-          alignment: "right",
-          bold: true,
-          fontSize: 18,
-          color: green,
-        },
-        {
-          text:
-            "Включено позиций: " +
-            items.length +
-            " из " +
-            order.items.length +
-            ". Только выбранные товары с известной ценой.",
-          margin: [0, 15, 0, 8],
-        },
-        {
-          text: "Вымышленные реквизиты. Не для реальных платежей.",
-          bold: true,
-          color: "#865000",
+          unbreakable: true,
+          stack: [
+            {
+              text: "Итого: " + money(total),
+              alignment: "right",
+              bold: true,
+              fontSize: 18,
+              color: green,
+            },
+            {
+              text:
+                "Включено позиций: " +
+                items.length +
+                " из " +
+                order.items.length +
+                (items.length < order.items.length
+                  ? ". В сумму входят только подобранные товары."
+                  : "."),
+              margin: [0, 15, 0, 8],
+            },
+            {
+              text: order.invoice.note,
+              bold: true,
+              color: "#865000",
+            },
+          ],
         },
       ],
     })

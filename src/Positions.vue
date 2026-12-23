@@ -1,24 +1,18 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
-import order from "./order.json";
+import type { Order } from "./order";
 import { money } from "./format";
 const props = defineProps<{
+  order: Order;
   known: boolean;
   confirmed: boolean;
   count: number;
 }>();
-const excluded = defineModel<number[]>("excluded", { required: true });
-const pricedIds = order.items
-  .filter((item) => item.status === "matched")
-  .map((item) => item.id);
-const allSelected = computed({
-  get: () => excluded.value.length === 0,
-  set: (checked: boolean) => {
-    excluded.value = checked ? [] : [...pricedIds];
-  },
-});
+const order = props.order;
 const filter = ref("all");
-const pending = computed(() => (props.confirmed ? "Отдельно" : "В подборе"));
+const pending = computed(() =>
+  props.confirmed ? "Не подобрано" : "В подборе",
+);
 const rows = computed(() =>
   order.items.filter(
     (i) =>
@@ -77,26 +71,21 @@ function save() {
       <select v-model="filter" aria-label="Фильтр позиций">
         <option value="all">Все позиции · {{ order.items.length }}</option>
         <option v-if="count" value="matched">Подобрано · {{ count }}</option>
-        <option value="pending">
+        <option v-if="count < order.items.length" value="pending">
           {{ known ? pending : "На проверке" }} ·
           {{ order.items.length - count }}
         </option>
       </select>
     </div>
     <div class="selection" v-if="known">
-      <label class="choice">
-        <input
-          type="checkbox"
-          v-model="allSelected"
-          :indeterminate="excluded.length > 0 && excluded.length < count"
-          :disabled="confirmed"
-        />
-        Все товары с ценой ({{ count - excluded.length }} из {{ count }})
-      </label>
       <span
         >Подобрано {{ count }} из {{ order.items.length }} ·
         {{
-          confirmed ? "Состав зафиксирован" : "Отметьте товары для счёта"
+          !count
+            ? "Ожидаем предложения"
+            : confirmed
+              ? "Включены в итоговый счёт"
+              : "Включены в предварительный счёт"
         }}</span
       >
     </div>
@@ -113,31 +102,21 @@ function save() {
       <tbody>
         <tr v-for="item in rows" :key="item.id">
           <td data-label="Ваша заявка">
-            <div class="choice">
-              <input
-                v-if="known && item.status === 'matched'"
-                :aria-label="'В счёт: ' + item.clientName"
-                type="checkbox"
-                :checked="!excluded.includes(item.id)"
-                :disabled="confirmed"
-                @change="
-                  excluded = excluded.includes(item.id)
-                    ? excluded.filter((id) => id !== item.id)
-                    : [...excluded, item.id]
-                "
-              />
-              <button class="product" @click="show(item)">
-                {{ item.clientName
-                }}<span v-if="notes[item.id]">Есть заметка</span>
-              </button>
-            </div>
+            <button class="product" @click="show(item)">
+              {{ item.clientName
+              }}<span v-if="notes[item.id]">Есть заметка</span>
+            </button>
           </td>
           <td data-label="Предложение поставщика">
             <template v-if="known && item.supplierName"
               >{{ item.supplierName
               }}<span
-                >{{ item.supplierSku }} · Отгрузка через
-                {{ item.shippingEta }}</span
+                >{{ item.supplierSku }} ·
+                {{
+                  item.shippingEta
+                    ? "Отгрузка через " + item.shippingEta
+                    : "Срок отгрузки уточняется"
+                }}</span
               ></template
             >
             <em v-else
@@ -155,7 +134,11 @@ function save() {
         </tr>
       </tbody>
     </table>
-    <dialog ref="drawer" aria-labelledby="product-name" @click="closeOnBackdrop">
+    <dialog
+      ref="drawer"
+      aria-labelledby="product-name"
+      @click="closeOnBackdrop"
+    >
       <div class="bar">
         Позиция №{{ current?.id
         }}<button @click="drawer?.close()">Закрыть</button>
@@ -170,22 +153,26 @@ function save() {
           <p>Артикул {{ current.supplierSku }}</p>
           <p>
             {{ current.quantity }} × {{ money(current.unitPriceKopecks) }} =
-            <b>{{ money(current.lineTotalKopecks) }}</b><br />Отгрузка через
-            {{ current.shippingEta }}
+            <b>{{ money(current.lineTotalKopecks) }}</b><br />{{
+              current.shippingEta
+                ? "Отгрузка через " + current.shippingEta
+                : "Срок отгрузки уточняется"
+            }}
           </p>
         </template>
         <p v-else>
-          {{ known ? pending : "На проверке" }} · цена и срок уточняются
+          {{ known ? pending : "На проверке" }} ·
+          {{ confirmed ? "в счёт не входит" : "цена и срок уточняются" }}
         </p>
         <h3>Характеристики · демо</h3>
-        <p>Назначение — наружная канализация. Упаковка — заводская.</p>
+        <p>{{ current.description }}</p>
         <form @submit.prevent="save">
           <label
             >Личная заметка<textarea
               maxlength="500"
               v-model="draft"
               rows="4"
-              placeholder="Например, уточнить диаметр"
+              placeholder="Добавьте заметку для себя"
             />
           </label>
           <p>

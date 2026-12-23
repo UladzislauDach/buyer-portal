@@ -1,90 +1,85 @@
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
-import order from "./order.json";
+import { ref, computed, watch, onUnmounted } from "vue";
+import type { Order } from "./order";
+const { order } = defineProps<{ order: Order }>();
 import Positions from "./Positions.vue";
 import { money } from "./format";
 
+const matched = order.items.filter((item) => item.status === "matched");
+const pendingCount = order.items.length - matched.length;
 const stages = [
   {
-    label: "Получена",
+    label: "Заявка получена",
     title: "Заявка получена",
     hint: "Сверяем список и количество. Затем запросим цены у поставщиков. От вас пока ничего не требуется.",
   },
   {
-    label: "Подбор",
-    title: "Подбираем товары",
-    hint: "Сверьте предложенные товары с вашей заявкой. Мы ещё ищем одну позицию. Пока ничего оплачивать не нужно.",
+    label: "Подбор товара",
+    title: "Подбор товара",
+    hint: !matched.length
+      ? "Ищем предложения поставщиков. От вас пока ничего не требуется."
+      : pendingCount
+        ? "Часть товаров уже подобрана. Проверьте предложение, пока мы ищем остальные товары."
+        : "Сверьте предложение с заявкой и перейдите к согласованию.",
   },
   {
-    label: "Согласование",
+    label: "Согласуйте поставку",
     title: "Проверьте предложение",
-    hint: "Можно согласовать с менеджером поставку выбранных позиций или дождаться подбора последней.",
+    hint: pendingCount
+      ? "Согласуйте поставку предложенных товаров или дождитесь завершения подбора."
+      : "Все товары подобраны. Проверьте предложение и согласуйте поставку.",
   },
   {
-    label: "Подтверждена",
+    label: "Поставка согласована",
     title: "Состав поставки согласован",
-    hint: "В этом сценарии вы согласовали выбранные позиции. Остальные рассмотрим отдельно. После оплаты начнём подготовку к отгрузке.",
+    hint:
+      order.paymentStatus === "paid"
+        ? "Оплата получена. Готовим товары к отгрузке."
+        : "Скачайте итоговый счёт. Подготовка к отгрузке начнётся после оплаты.",
   },
 ];
 
-const matched = order.items.filter((item) => item.status === "matched");
-const storageKey = "buyer:" + order.number + ":selection:v1";
-const storageIssue = ref(false);
-const step = ref(1);
-const excluded = ref<number[]>([]);
-try {
-  const raw = localStorage.getItem(storageKey);
-  if (raw) {
-    const saved = JSON.parse(raw);
-    if (
-      Number.isInteger(saved?.step) &&
-      stages[saved.step] &&
-      Array.isArray(saved.excluded)
-    ) {
-      excluded.value = matched
-        .filter((item) => saved.excluded.includes(item.id))
-        .map((item) => item.id);
-      step.value =
-        saved.step === 3 && excluded.value.length === matched.length
-          ? 1
-          : saved.step;
-    }
-  }
-} catch {
-  storageIssue.value = true;
+const accountPath = "#/account";
+const orderPath = accountPath + "/orders/" + encodeURIComponent(order.number);
+const route = ref("");
+function navigate() {
+  if (!location.hash) history.replaceState(null, "", orderPath);
+  route.value = location.hash;
+  document.title =
+    (route.value === accountPath
+      ? "Личный кабинет"
+      : route.value === orderPath
+        ? "Заявка №" + order.number
+        : "Заявка не найдена") +
+    " · " +
+    order.brand;
+  window.scrollTo(0, 0);
 }
-watch([step, excluded], () => {
-  try {
-    localStorage.setItem(
-      storageKey,
-      JSON.stringify({ step: step.value, excluded: excluded.value }),
-    );
-    storageIssue.value = false;
-  } catch {
-    storageIssue.value = true;
-  }
-});
-function resetSelection() {
-  step.value = 1;
-  excluded.value = [];
-  error.value = "";
+navigate();
+window.addEventListener("hashchange", navigate);
+onUnmounted(() => window.removeEventListener("hashchange", navigate));
+function scrollToSection(id: string) {
+  document.getElementById(id)?.scrollIntoView();
 }
+const step = ref(0);
 const stage = computed(() => stages[step.value]!);
 const confirmed = computed(() => step.value === 3);
-const priced = computed(() => (step.value ? matched : []));
-const emptySelection = computed(() => excluded.value.length === matched.length);
-const selected = computed(() =>
-  priced.value.filter((i) => !excluded.value.includes(i.id)),
-);
-const total = computed(() =>
-  selected.value.reduce((sum, i) => sum + i.lineTotalKopecks!, 0),
-);
+const total = matched.reduce((sum, item) => sum + item.lineTotalKopecks!, 0);
 const payer = order.payer;
 const busy = ref(false);
 const error = ref("");
+watch(step, () => {
+  error.value = "";
+});
 async function download() {
-  if (busy.value || !selected.value.length) return;
-  const snapshot = [selected.value, stage.value.label, total.value] as const;
+  if (busy.value || !step.value || !matched.length) return;
+  const snapshot = [
+    order,
+    matched,
+    stage.value.label,
+    total,
+    confirmed.value,
+  ] as const;
   busy.value = true;
   error.value = "";
   try {
@@ -101,150 +96,183 @@ async function download() {
 <template>
   <header>
     <div class="wrap bar">
-      <strong><span class="logo">А</span>Авер</strong
-      ><span>Кабинет покупателя</span><a href="#payer">Реквизиты</a>
+      <strong
+        ><span class="logo">{{ order.brand[0] }}</span
+        >{{ order.brand }}</strong
+      ><span>Кабинет покупателя</span
+      ><a
+        v-if="route === orderPath"
+        :href="orderPath"
+        @click.prevent="scrollToSection('payer')"
+        >Реквизиты</a
+      >
     </div>
   </header>
   <main class="wrap">
-    <div class="bar heading">
-      <h1>Заявка №{{ order.number }}</h1>
-      <label
-        >Демо-сценарий
-        <select
-          v-model="step"
-          :aria-describedby="emptySelection ? 'selection-hint' : undefined"
-        >
-          <option
-            v-for="(s, index) in stages"
-            :key="s.label"
-            :value="index"
-            :disabled="index === 3 && emptySelection"
-          >
-            {{ s.label }}
-          </option>
-        </select></label
-      >
-    </div>
-    <p v-if="emptySelection" role="status" id="selection-hint">
-      Чтобы перейти к сценарию «Подтверждена», выберите хотя бы один товар
-      <a v-if="step" href="#items">в составе заявки</a
-      ><span v-else>на этапе «Подбор»</span>.
-    </p>
-    <p v-if="storageIssue" role="alert">
-      Не удалось сохранить или восстановить выбор в этом браузере.
-    </p>
-    <div class="grid" id="summary" aria-live="polite">
+    <template v-if="route === accountPath">
+      <div class="bar heading">
+        <h1>Личный кабинет</h1>
+        <span>{{ order.buyer?.name ?? payer.name }}</span>
+      </div>
       <section>
-        <h2>{{ stage.title }}</h2>
-        <ol>
-          <li
-            v-for="(s, index) in stages"
-            :key="s.label"
-            :aria-current="index === step ? 'step' : undefined"
-            :class="{ active: index <= step }"
-          >
-            {{ index < step ? "✓ " : "" }}{{ s.label }}
-          </li>
-        </ol>
-        <p>{{ stage.hint }}</p>
-        <div class="actions">
-          <button
-            v-if="step === 1"
-            @click="step = 2"
-            :disabled="!selected.length"
-          >
-            Проверить предложение
-          </button>
-          <template v-if="step === 2"
-            ><button @click="step = 3" :disabled="!selected.length">
-              Согласовать в демо</button
-            ><button @click="step = 1">Ждать подбора</button></template
-          >
-          <button v-if="confirmed" @click="step = 2">Изменить состав</button>
-          <a href="#items">К товарам</a>
-        </div>
-      </section>
-      <section class="bill">
-        <div class="bar">
-          {{ confirmed ? "Согласовано" : "Предварительный итог" }}
-          <small>{{
-            !step
-              ? "Счёт готовится"
-              : order.paymentStatus === "unpaid"
-                ? "Не оплачено"
-                : "Оплачено"
-          }}</small>
-        </div>
-        <b class="total">{{
-          !step
-            ? "Расчёт впереди"
-            : selected.length
-              ? money(total)
-              : "Выберите товары"
-        }}</b>
-        <div v-if="step">
-          В счёте {{ selected.length }} из {{ order.items.length }} позиций.
-          {{
-            confirmed
-              ? "Остальные рассмотрим отдельно."
-              : "После подбора последней позиции сумма может измениться."
-          }}
-        </div>
-        <button
-          v-if="step"
-          class="download"
-          :disabled="busy || !selected.length"
-          @click="download"
-        >
-          {{ busy ? "Формируем PDF…" : "Скачать счёт · PDF" }}
-        </button>
-        <div role="alert" v-if="error">{{ error }}</div>
-        <span v-if="step"
-          >№ {{ order.invoice.number }} · Учебный, не для оплаты</span
+        <h2>Мои заявки</h2>
+        <a class="bar order-link" :href="orderPath"
+          ><strong>Заявка №{{ order.number }}</strong
+          ><span>{{ stage.label }}</span
+          ><span>Позиций: {{ order.items.length }}</span
+          ><span>Открыть →</span></a
         >
       </section>
-    </div>
-    <Positions
-      :key="step"
-      v-model:excluded="excluded"
-      :known="!!step"
-      :confirmed="confirmed"
-      :count="priced.length"
-    />
-    <div class="bar recap" v-if="step">
-      <b>{{
-        selected.length
-          ? "В счёте: " +
-            selected.length +
-            " из " +
-            order.items.length +
-            " · " +
-            money(total)
-          : "Выберите хотя бы один товар"
-      }}</b>
-      <a href="#summary">К итогу и счёту ↑</a>
-    </div>
-    <section id="payer">
-      <h2>Покупатель и плательщик</h2>
-      <h3>{{ payer.name }}</h3>
-      <dl>
-        <div
-          v-for="(value, key) in {
-            ИНН: payer.inn,
-            КПП: payer.kpp,
-            Адрес: payer.address,
-            'Электронная почта': payer.email,
-          }"
-          :key="key"
-        >
-          <dt>{{ key }}</dt>
-          <dd>{{ value }}</dd>
-        </div>
-      </dl>
+    </template>
+    <section v-else-if="route !== orderPath">
+      <h1>Заявка не найдена</h1>
+      <a :href="accountPath">Личный кабинет</a>
     </section>
-    <div class="bar recap">
-      <span>Этап и выбор товаров сохраняются в этом браузере.</span>
-      <button @click="resetSelection">Сбросить этап и выбор</button>
-    </div>
+    <template v-else>
+      <nav class="crumbs" aria-label="Навигация по кабинету">
+        <a :href="accountPath">Личный кабинет</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Заявка №{{ order.number }}</span>
+      </nav>
+      <div class="bar heading">
+        <h1>Заявка №{{ order.number }}</h1>
+      </div>
+      <aside class="bar demo" aria-label="Управление демо">
+        <div>
+          <strong>Для проверки демо</strong>
+          <div>В кабинете покупателя этой панели не будет.</div>
+        </div>
+        <label
+          >Этап заявки в демо
+          <select v-model="step">
+            <option
+              v-for="(s, index) in stages"
+              :key="s.label"
+              :value="index"
+              :disabled="index > 1 && !matched.length"
+            >
+              {{ index + 1 }}. {{ s.label }}
+            </option>
+          </select></label
+        >
+        <button v-if="step === 0" @click="step = 1">
+          Имитировать подбор {{ matched.length }} из
+          {{ order.items.length }} товаров</button
+        ><button v-else @click="step = 0">Начать демо заново</button>
+      </aside>
+      <div class="grid" id="summary" aria-live="polite">
+        <section>
+          <h2>{{ stage.title }}</h2>
+          <ol>
+            <li
+              v-for="(s, index) in stages"
+              :key="s.label"
+              :aria-current="index === step ? 'step' : undefined"
+              :class="{ active: index <= step }"
+            >
+              {{ index < step ? "✓ " : "" }}{{ s.label }}
+            </li>
+          </ol>
+          <p>{{ stage.hint }}</p>
+          <div class="actions">
+            <button v-if="step === 1 && matched.length" @click="step = 2">
+              Проверить предложение
+            </button>
+            <template v-if="step === 2"
+              ><button @click="step = 3">Согласовать поставку</button
+              ><button v-if="pendingCount" @click="step = 1">
+                Ждать подбора
+              </button></template
+            >
+
+            <a :href="orderPath" @click.prevent="scrollToSection('items')"
+              >К товарам</a
+            >
+          </div>
+        </section>
+        <section class="bill">
+          <div class="bar">
+            {{ confirmed ? "Согласовано" : "Предварительный итог" }}
+            <small>{{
+              !step || !matched.length
+                ? "Счёт ещё не сформирован"
+                : !confirmed
+                  ? "Оплата пока не требуется"
+                  : order.paymentStatus === "unpaid"
+                    ? "Ожидается оплата"
+                    : "Оплачено"
+            }}</small>
+          </div>
+          <b class="total">{{
+            !step || !matched.length ? "Расчёт впереди" : money(total)
+          }}</b>
+          <div v-if="step && matched.length">
+            Позиций в счёте: {{ matched.length }} из {{ order.items.length }}.
+            <span v-if="pendingCount">{{
+              confirmed
+                ? "Товары без предложения в счёт не вошли. Если подберём их, предложим отдельно."
+                : "Подбор продолжается. В сумму входят только подобранные товары, поэтому итог может измениться."
+            }}</span>
+          </div>
+          <button
+            v-if="step && matched.length"
+            class="download"
+            :disabled="busy || !matched.length"
+            @click="download"
+          >
+            {{
+              busy
+                ? "Формируем PDF…"
+                : confirmed
+                  ? "Скачать счёт · PDF"
+                  : "Скачать предварительный счёт · PDF"
+            }}
+          </button>
+          <div role="alert" v-if="error">{{ error }}</div>
+          <span v-if="step && matched.length"
+            >№ {{ order.invoice.number }} · {{ order.invoice.note }}</span
+          >
+        </section>
+      </div>
+      <Positions
+        :order="order"
+        :key="step"
+        :known="!!step"
+        :confirmed="confirmed"
+        :count="step ? matched.length : 0"
+      />
+      <div class="bar recap" v-if="step && matched.length">
+        <b
+          >В счёте {{ matched.length }} из {{ order.items.length }} ·
+          {{ money(total) }}</b
+        >
+        <a :href="orderPath" @click.prevent="scrollToSection('summary')"
+          >К итогу и счёту ↑</a
+        >
+      </div>
+      <section id="payer">
+        <template v-if="order.buyer"
+          ><h2>Покупатель</h2>
+          <h3>{{ order.buyer.name }}</h3>
+          <h2>Плательщик</h2></template
+        >
+        <h2 v-else>Покупатель и плательщик</h2>
+        <h3>{{ payer.name }}</h3>
+        <dl>
+          <div
+            v-for="(value, key) in {
+              ИНН: payer.inn,
+              КПП: payer.kpp,
+              Адрес: payer.address,
+              'Электронная почта': payer.email,
+            }"
+            :key="key"
+          >
+            <dt>{{ key }}</dt>
+            <dd>{{ value }}</dd>
+          </div>
+        </dl>
+      </section>
+    </template>
   </main>
 </template>

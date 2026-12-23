@@ -294,8 +294,13 @@ dd {
   dl {
     display: grid;
   }
-  label select {
-    max-width: 48vw;
+  .demo label {
+    width: 100%;
+  }
+  .demo select {
+    display: block;
+    width: 100%;
+    margin: 6px 0 0;
   }
   .bill .bar {
     gap: 6px;
@@ -319,8 +324,7 @@ button.download {
   width: 100%;
 }
 .actions,
-.selection,
-.choice {
+.selection {
   display: flex;
   gap: 12px;
   align-items: center;
@@ -335,27 +339,6 @@ button.download {
   font-size: 14px;
   justify-content: space-between;
 }
-.choice {
-  align-items: flex-start;
-  cursor: pointer;
-  font-size: 16px;
-}
-.choice input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 3px 0;
-  accent-color: #09634e;
-}
-#selection-hint {
-  max-width: none;
-  background: #fff0d4;
-  color: #704300;
-  border-left: 4px solid #bc7810;
-  padding: 12px 16px;
-  border-radius: 8px;
-}
-
 .product {
   background: none;
   color: #075b49;
@@ -408,4 +391,61 @@ body:has(dialog[open]) {
   background: transparent;
   color: #075b49;
   border: 1px solid #93afa4;
+}
+
+.demo {
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  background: #e6edf7;
+  color: #304867;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.demo strong {
+  font-size: 16px;
+  letter-spacing: normal;
+}
+.demo button {
+  background: #304867;
+  color: white;
+  max-width: 100%;
+  white-space: normal;
+}
+.demo button:hover {
+  background: #213854;
+}
+.demo label {
+  min-width: 0;
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 14px;
+  color: #526960;
+  margin-top: 22px;
+}
+.crumbs + .heading {
+  margin-top: 8px;
+}
+.order-link {
+  padding: 18px;
+  margin-top: 16px;
+  border: 1px solid #d5e4dd;
+  border-radius: 12px;
+  text-decoration: none;
+}
+.order-link:hover {
+  background: #eff8f5;
+}
+.order-link strong {
+  font-size: 18px;
+}
+@media (max-width: 600px) {
+  .order-link {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
 }
