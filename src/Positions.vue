@@ -131,7 +131,7 @@ function save() {
               </button>
             </div>
             <span v-if="confirmed && item.status === 'matched'">{{
-              selected.includes(item.id) ? "В поставке" : "Не выбрано вами"
+              selected.includes(item.id) ? "В поставке" : "Отказ клиента"
             }}</span>
           </td>
           <td data-label="Предложение поставщика">

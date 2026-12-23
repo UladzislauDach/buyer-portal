@@ -70,7 +70,7 @@ test("Учебная заявка", async ({ page }) => {
   expect(partial).toContain("115482₽");
   await page.getByText("Согласовать поставку").click();
   await expect(page.getByRole("checkbox")).toHaveCount(0);
-  await expect(page.locator("tbody")).toContainText("Не выбрано вами");
+  await expect(page.locator("tbody")).toContainText("Отказ клиента");
   await filter.selectOption("pending");
   await expect(page.locator("tbody")).toContainText("Не включено в поставку");
   await expect(page.locator(".pending-row")).toContainText(
