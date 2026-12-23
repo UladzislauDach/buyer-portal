@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+playwright-report/
+test-results/
+
+.site-stage/
+.buyer-site.tar
+buyer-portal-static.zip
+ASSIGNMENT.md
+invoice-reference.pdf
+.idea/
