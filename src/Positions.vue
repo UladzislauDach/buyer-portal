@@ -4,14 +4,26 @@ import type { Order } from "./order";
 import { money } from "./format";
 const props = defineProps<{
   order: Order;
+  editable: boolean;
   known: boolean;
   confirmed: boolean;
   count: number;
 }>();
 const order = props.order;
+const selected = defineModel<number[]>("selected", { required: true });
+const allSelected = computed({
+  get: () => selected.value.length === props.count,
+  set: (checked: boolean) => {
+    selected.value = checked
+      ? order.items
+          .filter((item) => item.status === "matched")
+          .map((item) => item.id)
+      : [];
+  },
+});
 const filter = ref("all");
 const pending = computed(() =>
-  props.confirmed ? "Не подобрано" : "В подборе",
+  props.confirmed ? "Не включено в поставку" : "В подборе",
 );
 const rows = computed(() =>
   order.items.filter(
@@ -78,16 +90,16 @@ function save() {
       </select>
     </div>
     <div class="selection" v-if="known">
-      <span
-        >Подобрано {{ count }} из {{ order.items.length }} ·
-        {{
-          !count
-            ? "Ожидаем предложения"
-            : confirmed
-              ? "Включены в итоговый счёт"
-              : "Включены в предварительный счёт"
-        }}</span
+      <label class="pick" v-if="editable"
+        ><input
+          type="checkbox"
+          v-model="allSelected"
+          :indeterminate="selected.length > 0 && selected.length < count"
+        />Все доступные товары</label
       >
+      <span v-if="editable || confirmed"
+        >В счёте: {{ selected.length }} из {{ count }} доступных</span
+      ><span v-else>Подобрано {{ count }} из {{ order.items.length }}</span>
     </div>
     <table>
       <thead>
@@ -100,12 +112,27 @@ function save() {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="item in rows" :key="item.id">
+        <tr
+          :class="{ 'pending-row': known && item.status === 'pending' }"
+          v-for="item in rows"
+          :key="item.id"
+        >
           <td data-label="Ваша заявка">
-            <button class="product" @click="show(item)">
-              {{ item.clientName
-              }}<span v-if="notes[item.id]">Есть заметка</span>
-            </button>
+            <div class="pick">
+              <input
+                v-if="editable && item.status === 'matched'"
+                type="checkbox"
+                v-model="selected"
+                :value="item.id"
+                :aria-label="'В поставку: ' + item.clientName"
+              /><button class="product" @click="show(item)">
+                {{ item.clientName
+                }}<span v-if="notes[item.id]">Есть заметка</span>
+              </button>
+            </div>
+            <span v-if="confirmed && item.status === 'matched'">{{
+              selected.includes(item.id) ? "В поставке" : "Не выбрано вами"
+            }}</span>
           </td>
           <td data-label="Предложение поставщика">
             <template v-if="known && item.supplierName"
@@ -119,9 +146,11 @@ function save() {
                 }}</span
               ></template
             >
-            <em v-else
-              >{{ known ? pending : "На проверке" }} ·
-              {{ confirmed ? "вне счёта" : "цена уточняется" }}</em
+            <template v-else
+              ><em>{{ known ? pending : "На проверке" }}</em>
+              <div class="manager-comment" v-if="known && item.managerComment">
+                <b>Менеджер:</b> {{ item.managerComment }}
+              </div></template
             >
           </td>
           <td data-label="Кол-во">{{ item.quantity }} {{ item.unit }}</td>
@@ -164,6 +193,12 @@ function save() {
           {{ known ? pending : "На проверке" }} ·
           {{ confirmed ? "в счёт не входит" : "цена и срок уточняются" }}
         </p>
+        <div
+          class="manager-comment"
+          v-if="known && current.status === 'pending' && current.managerComment"
+        >
+          <b>Менеджер:</b> {{ current.managerComment }}
+        </div>
         <h3>Характеристики · демо</h3>
         <p>{{ current.description }}</p>
         <form @submit.prevent="save">

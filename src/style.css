@@ -449,3 +449,41 @@ body:has(dialog[open]) {
     gap: 8px;
   }
 }
+
+.pending-row,
+.pending-row td {
+  background: #fffaf0;
+}
+.manager-comment {
+  margin-top: 6px;
+  color: #704606;
+  font-size: 14px;
+  line-height: 1.45;
+}
+dialog .manager-comment {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff5df;
+}
+
+.pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.pick input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: #09634e;
+  margin: 2px 0;
+  cursor: pointer;
+}
+.pick .product {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bill [role="status"] {
+  color: #ffe0a6;
+  margin: 6px 0;
+}

@@ -26,8 +26,8 @@ const stages = [
     label: "Согласуйте поставку",
     title: "Проверьте предложение",
     hint: pendingCount
-      ? "Согласуйте поставку предложенных товаров или дождитесь завершения подбора."
-      : "Все товары подобраны. Проверьте предложение и согласуйте поставку.",
+      ? "Отметьте товары для поставки или дождитесь завершения подбора."
+      : "Все товары подобраны. Отметьте нужные и согласуйте поставку.",
   },
   {
     label: "Поставка согласована",
@@ -64,20 +64,30 @@ function scrollToSection(id: string) {
 const step = ref(0);
 const stage = computed(() => stages[step.value]!);
 const confirmed = computed(() => step.value === 3);
-const total = matched.reduce((sum, item) => sum + item.lineTotalKopecks!, 0);
+const availableIds = matched.map((item) => item.id);
+const selectedIds = ref([...availableIds]);
+const selected = computed(() =>
+  step.value < 2
+    ? matched
+    : matched.filter((item) => selectedIds.value.includes(item.id)),
+);
+const total = computed(() =>
+  selected.value.reduce((sum, item) => sum + item.lineTotalKopecks!, 0),
+);
 const payer = order.payer;
 const busy = ref(false);
 const error = ref("");
-watch(step, () => {
+watch(step, (next) => {
+  if (next < 2) selectedIds.value = [...availableIds];
   error.value = "";
 });
 async function download() {
-  if (busy.value || !step.value || !matched.length) return;
+  if (busy.value || !step.value || !selected.value.length) return;
   const snapshot = [
     order,
-    matched,
+    selected.value,
     stage.value.label,
-    total,
+    total.value,
     confirmed.value,
   ] as const;
   busy.value = true;
@@ -149,7 +159,10 @@ async function download() {
               v-for="(s, index) in stages"
               :key="s.label"
               :value="index"
-              :disabled="index > 1 && !matched.length"
+              :disabled="
+                (index > 1 && !matched.length) ||
+                (index === 3 && !selected.length)
+              "
             >
               {{ index + 1 }}. {{ s.label }}
             </option>
@@ -179,7 +192,8 @@ async function download() {
               Проверить предложение
             </button>
             <template v-if="step === 2"
-              ><button @click="step = 3">Согласовать поставку</button
+              ><button :disabled="!selected.length" @click="step = 3">
+                Согласовать поставку</button
               ><button v-if="pendingCount" @click="step = 1">
                 Ждать подбора
               </button></template
@@ -204,10 +218,17 @@ async function download() {
             }}</small>
           </div>
           <b class="total">{{
-            !step || !matched.length ? "Расчёт впереди" : money(total)
+            !step || !matched.length
+              ? "Расчёт впереди"
+              : selected.length
+                ? money(total)
+                : "Выберите товары"
           }}</b>
           <div v-if="step && matched.length">
-            Позиций в счёте: {{ matched.length }} из {{ order.items.length }}.
+            <p v-if="!selected.length" role="status">
+              Выберите хотя бы один товар в составе заявки.
+            </p>
+            Позиций в счёте: {{ selected.length }} из {{ order.items.length }}.
             <span v-if="pendingCount">{{
               confirmed
                 ? "Товары без предложения в счёт не вошли. Если подберём их, предложим отдельно."
@@ -217,7 +238,7 @@ async function download() {
           <button
             v-if="step && matched.length"
             class="download"
-            :disabled="busy || !matched.length"
+            :disabled="busy || !selected.length"
             @click="download"
           >
             {{
@@ -235,6 +256,8 @@ async function download() {
         </section>
       </div>
       <Positions
+        :editable="step === 2"
+        v-model:selected="selectedIds"
         :order="order"
         :key="step"
         :known="!!step"
@@ -242,11 +265,12 @@ async function download() {
         :count="step ? matched.length : 0"
       />
       <div class="bar recap" v-if="step && matched.length">
-        <b
-          >В счёте {{ matched.length }} из {{ order.items.length }} ·
+        <b v-if="selected.length"
+          >В счёте {{ selected.length }} из {{ order.items.length }} ·
           {{ money(total) }}</b
         >
-        <a :href="orderPath" @click.prevent="scrollToSection('summary')"
+        <b v-else>Выберите хотя бы один товар</b
+        ><a :href="orderPath" @click.prevent="scrollToSection('summary')"
           >К итогу и счёту ↑</a
         >
       </div>

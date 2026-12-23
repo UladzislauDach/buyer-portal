@@ -139,6 +139,7 @@
       "unitPriceKopecks": null,
       "shippingEta": null,
       "status": "pending",
+      "managerComment": "Ищем вариант у поставщиков",
       "description": "Подключение ответвления диаметром 110 мм к линии 160 мм под углом 45°."
     }
   ]

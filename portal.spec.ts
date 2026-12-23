@@ -50,13 +50,37 @@ test("Учебная заявка", async ({ page }) => {
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await expect(page.locator("tbody")).toContainText("DN160/110");
   await page.getByText("Проверить предложение").click();
+  const all = page.getByRole("checkbox", { name: "Все доступные товары" });
+  await expect(page.locator("tbody input:checked")).toHaveCount(9);
+  await expect(page.locator(".pending-row input")).toHaveCount(0);
+  await all.uncheck();
+  await expect(page.locator(".download")).toBeDisabled();
+  await expect(
+    page.getByText("Согласовать поставку", { exact: true }),
+  ).toBeDisabled();
+  await expect(page.getByRole("status")).toContainText(
+    "Выберите хотя бы один товар",
+  );
+  await all.check();
+  await page.locator("tbody input").first().uncheck();
+  await expect(all).toHaveJSProperty("indeterminate", true);
+  await expect(page.locator(".total")).toHaveText("115 482 ₽");
+  const partial = await invoice();
+  expect(partial).not.toContain("Sinikon");
+  expect(partial).toContain("115482₽");
   await page.getByText("Согласовать поставку").click();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.locator("tbody")).toContainText("Не выбрано вами");
   await filter.selectOption("pending");
-  await expect(page.locator("tbody")).toContainText("Не подобрано");
+  await expect(page.locator("tbody")).toContainText("Не включено в поставку");
+  await expect(page.locator(".pending-row")).toContainText(
+    "Ищем вариант у поставщиков",
+  );
   const final = await invoice();
   expect(final).toContain("Итоговыйсчёт");
-  expect(final).toContain("131786₽");
-  expect(final).toContain("Включенопозиций:9из10");
+  expect(final).toContain("115482₽");
+  expect(final).not.toContain("Sinikon");
+  expect(final).toContain("Включенопозиций:8из10");
   expect(final).not.toContain("DN160/110");
   await filter.selectOption("matched");
   await expect(page.locator("tbody tr")).toHaveCount(9);
@@ -130,16 +154,18 @@ test("Ожидание подбора", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto("/");
   await page.getByText("Имитировать подбор 9 из 10 товаров").click();
+  await expect(page.locator(".pending-row")).toHaveCount(1);
   await page.getByText("К итогу и счёту ↑").click();
   await expect(page.locator(".download")).toBeInViewport();
   await page.getByText("Проверить предложение", { exact: true }).click();
   await page.getByText("Ждать подбора").click();
-  await expect(page.locator("li[aria-current]")).toHaveText(
-    "Подбор товара",
-  );
+  await expect(page.locator("li[aria-current]")).toHaveText("Подбор товара");
   await page.locator(".product").last().click();
   await expect(page.getByRole("dialog")).toContainText(
     "цена и срок уточняются",
+  );
+  await expect(page.getByRole("dialog")).toContainText(
+    "Ищем вариант у поставщиков",
   );
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -175,9 +201,7 @@ test("Другая заявка, раздельные реквизиты и PDF 
   await expect(page.getByRole("dialog")).toContainText("Описание из файла");
   await page.keyboard.press("Escape");
   await page.getByText(/Имитировать подбор/).click();
-  await expect(page.locator("li[aria-current]")).toHaveText(
-    "Подбор товара",
-  );
+  await expect(page.locator("li[aria-current]")).toHaveText("Подбор товара");
   await expect(page.locator(".total")).toHaveText("369 ₽");
   await expect(page.locator("tbody")).toContainText("Срок отгрузки уточняется");
   await page.getByText("Проверить предложение").click();

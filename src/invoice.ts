@@ -103,7 +103,7 @@ export async function downloadInvoice(
                 " из " +
                 order.items.length +
                 (items.length < order.items.length
-                  ? ". В сумму входят только подобранные товары."
+                  ? ". В сумму входят только позиции этого счёта."
                   : "."),
               margin: [0, 15, 0, 8],
             },
